@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101936">
+<title>Aviator Winwin V1</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1228;--panel:#151f42;--panel2:#202c58;--accent:#ff7417;--muted:#aab4d2;--line:#34416e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1228,#121b3b);font:16px system-ui, sans-serif;color:#f7f8ff;min-height:100vh}
+main{max-width:620px;margin:auto;padding:22px 15px 38px}.brand{text-align:center;padding:14px 0 20px}.brand h1{margin:0;color:#ff9a36;letter-spacing:1px;font-size:27px}.brand p{margin:6px 0;color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 8px 24px #0003}
+h2{font-size:17px;margin:0 0 13px}.row{display:flex;gap:9px}.row>*{min-width:0;flex:1}
+input{width:100%;background:#f7f8ff;color:#101936;border:0;border-radius:10px;padding:14px;font-size:18px;font-weight:650;outline:2px solid transparent}
+input:focus{outline-color:#ff9a36}button{border:0;border-radius:10px;padding:13px 15px;background:var(--accent);color:white;font-weight:750;font-size:15px;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line)}button:active{transform:scale(.98)}
+.small{color:var(--muted);font-size:12px;line-height:1.5}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0e1734;border-radius:12px;padding:12px}.stat b{display:block;font-size:21px;color:#ffb15d}.stat span{font-size:12px;color:var(--muted)}
+.history{display:flex;flex-wrap:wrap;gap:7px}.chip{background:#27345f;border:1px solid #405080;border-radius:9px;padding:8px 10px;font-weight:700;font-size:14px}
+.signal{border-radius:13px;padding:15px;background:#263252;border:1px solid #526084}.signal strong{display:block;font-size:19px;margin-bottom:4px}.signal p{margin:0;color:#d5dbed;font-size:13px;line-height:1.45}
+.good{color:#9fe3bb}.warn{color:#ffd17c}.neutral{color:#d4dcf7}
+.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}.empty{color:var(--muted);font-size:13px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:15px 6px;line-height:1.5}
+</style>
+</head>
+<body><main>
+<header class="brand"><h1>AVIATOR WINWIN V1</h1><p>Assistant d'analyse statistique · Saisie manuelle</p></header>
+<section class="card">
+<h2>Ajouter un résultat</h2>
+<div class="row"><input id="mult" type="number" inputmode="decimal" min="1" step="0.01" placeholder="Ex. 1.18" aria-label="Multiplicateur"><button id="add">AJOUTER</button></div>
+<p class="small">Entre le multiplicateur final après chaque manche, sans le « x ». Les 20 derniers résultats sont conservés sur cet appareil.</p>
+<div class="actions"><button class="secondary" id="undo">Annuler le dernier</button><button class="secondary" id="clear">Effacer l'historique</button></div>
+</section>
+<section class="card">
+<h2>Historique — 20 dernières manches</h2>
+<div id="history" class="history"><span class="empty">Aucun résultat enregistré.</span></div>
+</section>
+<section class="card">
+<h2>Analyse statistique</h2>
+<div class="stats">
+<div class="stat"><b id="count">0/20</b><span>Manches enregistrées</span></div>
+<div class="stat"><b id="avg">—</b><span>Moyenne</span></div>
+<div class="stat"><b id="median">—</b><span>Médiane</span></div>
+<div class="stat"><b id="under2">—</b><span>Résultats sous 2,00x</span></div>
+</div>
+<div style="height:12px"></div>
+<div class="signal"><strong id="signalTitle" class="neutral">Données insuffisantes</strong><p id="signalText">Ajoute 20 résultats pour lancer l'analyse. Aucun multiplicateur futur ne peut être déduit de façon fiable de l'historique.</p></div>
+<div class="actions"><button id="analyze">ANALYSER</button></div>
+</section>
+<footer>Outil d'observation uniquement. Aviator est un jeu aléatoire : les résultats précédents ne permettent pas de prévoir le prochain crash. Aucun pari n'est placé et aucune connexion à Winwin n'est effectuée.</footer>
+</main>
+<script>
+const KEY='aviator_winwin_v1_results';
+let values=[];try{values=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(values))values=[];}catch(e){values=[];}
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'x';
+function save(){localStorage.setItem(KEY,JSON.stringify(values.slice(-20)));render();}
+function render(){
+ values=values.slice(-20);
+ $('count').textContent=values.length+'/20';
+ $('history').innerHTML='';
+ if(!values.length){$('history').innerHTML='<span class="empty">Aucun résultat enregistré.</span>';}
+ [...values].reverse().forEach((v,i)=>{const s=document.createElement('span');s.className='chip';s.textContent=fmt(v);s.title='Résultat récent';$('history').appendChild(s);});
+ if(values.length){const sorted=[...values].sort((a,b)=>a-b);const mid=Math.floor(sorted.length/2);const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+ $('avg').textContent=fmt(values.reduce((a,b)=>a+b,0)/values.length);$('median').textContent=fmt(median);
+ $('under2').textContent=values.filter(v=>v<2).length+' ('+Math.round(values.filter(v=>v<2).length/values.length*100)+'%)';
+ }else{$('avg').textContent=$('median').textContent=$('under2').textContent='—';}
+}
+$('add').onclick=()=>{const v=Number($('mult').value);if(!Number.isFinite(v)||v<1){alert('Entre un multiplicateur valide supérieur ou égal à 1,00.');return;}values.push(Math.round(v*100)/100);values=values.slice(-20);$('mult').value='';save();};
+$('mult').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click();});
+$('undo').onclick=()=>{values.pop();save();resetSignal();};
+$('clear').onclick=()=>{if(confirm('Effacer les 20 résultats enregistrés sur cet appareil ?')){values=[];save();resetSignal();}};
+function resetSignal(){$('signalTitle').textContent='Analyse à relancer';$('signalTitle').className='neutral';$('signalText').textContent='Les statistiques décrivent uniquement les résultats déjà saisis. Elles ne prédisent pas la prochaine manche.';}
+$('analyze').onclick=()=>{
+ if(values.length<20){$('signalTitle').textContent='Données insuffisantes';$('signalTitle').className='warn';$('signalText').textContent='Il faut 20 résultats pour appliquer la configuration choisie. Tu en as '+values.length+'.';return;}
+ const under=values.filter(v=>v<2).length/20;
+ const low=values.filter(v=>v<1.5).length/20;
+ const high=values.filter(v=>v>=5).length/20;
+ let title='Aucune tendance descriptive marquée',cls='neutral',desc='La fenêtre de 20 manches ne montre pas de concentration particulière selon les seuils intégrés.';
+ if(under>=.75){title='Concentration historique sous 2,00x';cls='warn';desc='Au moins 15 des 20 derniers résultats sont sous 2,00x. C'est un constat sur le passé, pas une indication que la prochaine manche va monter ou chuter.';}
+ else if(high>=.25){title='Plusieurs résultats élevés observés';cls='good';desc='Au moins 5 des 20 derniers résultats sont à 5,00x ou plus. Cela ne rend pas un nouveau résultat élevé plus probable.';}
+ else if(low>=.6){title='Concentration historique sous 1,50x';cls='warn';desc='Au moins 12 des 20 derniers résultats sont sous 1,50x. Cette fréquence passée ne permet pas de prévoir la prochaine manche.';}
+ $('signalTitle').textContent=title;$('signalTitle').className=cls;$('signalText').textContent=desc+' Les manches sont indépendantes si le jeu utilise un mécanisme aléatoire équitable.';
+};
+render();
+</script></body></html>
